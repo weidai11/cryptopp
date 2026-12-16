@@ -259,6 +259,19 @@ bool ValidateEC2N_Agreement()
 	pass = SimpleKeyAgreementValidate(ecdhc) && pass;
 	pass = AuthenticatedKeyAgreementValidate(ecmqvc) && pass;
 
+	// A compressed public key whose x is the field modulus must be rejected.
+	// x is not zero, but its square is, and zero has no inverse.
+	const GF2NP& field = ecdhc.GetGroupParameters().GetCurve().GetField();
+	SecByteBlock priv(ecdhc.PrivateKeyLength()), pub(ecdhc.PublicKeyLength());
+	SecByteBlock val(ecdhc.AgreedValueLength());
+	ecdhc.GenerateKeyPair(GlobalRNG(), priv, pub);
+	pub[0] = 2;
+	field.GetModulus().Encode(pub+1, pub.size()-1);
+	bool fail = ecdhc.Agree(val, priv, pub);
+	fail = !field.MultiplicativeInverse(PolynomialMod2::Zero()).IsZero() || fail;
+	pass = !fail && pass;
+	std::cout << (fail ? "FAILED" : "passed") << "    unreduced compressed public key" << std::endl;
+
 	return pass;
 }
 

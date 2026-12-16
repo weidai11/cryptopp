@@ -683,7 +683,8 @@ GF2NT::GF2NT(unsigned int c0, unsigned int c1, unsigned int c2)
 
 const GF2NT::Element& GF2NT::MultiplicativeInverse(const Element &a) const
 {
-	if (t0-t1 < WORD_BITS)
+	// The loop below never ends for a == 0, which has no inverse
+	if (t0-t1 < WORD_BITS || a.IsZero())
 		return GF2NP::MultiplicativeInverse(a);
 
 	SecWordBlock T(m_modulus.reg.size() * 4);
