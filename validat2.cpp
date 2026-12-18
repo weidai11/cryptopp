@@ -1280,6 +1280,30 @@ bool TestIntegerOps()
        std::cout << "FAILED:";
     std::cout << "  Exponentiation operations\n";
 
+    // ****************************** ModularSquareRoot ******************************
+
+    {
+        // There is no quadratic non-residue modulo 2, so ModularSquareRoot
+        // must not search for one. p = 13 takes the Tonelli-Shanks path.
+        result = true;
+        for (long a=0; a<4; ++a)
+            result = (ModularSquareRoot(a, Integer::Two()) == a % 2) && result;
+
+        const Integer p(13);
+        for (long a=1; a<13; ++a)
+        {
+            const Integer x = ModularSquareRoot((a*a) % 13, p);
+            result = (x.Squared() % p == (a*a) % 13) && result;
+        }
+
+        pass = result && pass;
+        if (result)
+            std::cout << "passed:";
+        else
+            std::cout << "FAILED:";
+        std::cout << "  ModularSquareRoot operations\n";
+    }
+
     // ****************************** Integer Randomize ******************************
 
 	try

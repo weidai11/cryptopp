@@ -550,6 +550,13 @@ Integer ModularSquareRoot(const Integer &a, const Integer &p)
 	if (p%4 == 3)
 		return a_exp_b_mod_c(a, (p+1)/4, p);
 
+	if (p == 2)
+		return a%2;
+
+	// The searches below never end if p is less than 2, even or a square
+	if (p < 2 || p.IsEven() || p.IsSquare())
+		return Integer::Zero();
+
 	Integer q=p-1;
 	unsigned int r=0;
 	while (q.IsEven())
