@@ -333,6 +333,8 @@ static int DigestSizeParameter(unsigned int digestSize, unsigned int maxDigestSi
 BLAKE2s::BLAKE2s(bool treeMode, unsigned int digestSize)
     : m_digestSize(digestSize), m_keyLength(0), m_treeMode(treeMode)
 {
+    CRYPTOPP_ASSERT(digestSize <= DIGESTSIZE);
+
     UncheckedSetKey(NULLPTR, 0, MakeParameters
         (Name::DigestSize(), DigestSizeParameter(digestSize, DIGESTSIZE))
         (Name::TreeMode(), treeMode));
@@ -341,6 +343,8 @@ BLAKE2s::BLAKE2s(bool treeMode, unsigned int digestSize)
 BLAKE2b::BLAKE2b(bool treeMode, unsigned int digestSize)
     : m_digestSize(digestSize), m_keyLength(0), m_treeMode(treeMode)
 {
+    CRYPTOPP_ASSERT(digestSize <= DIGESTSIZE);
+
     UncheckedSetKey(NULLPTR, 0, MakeParameters
         (Name::DigestSize(), DigestSizeParameter(digestSize, DIGESTSIZE))
         (Name::TreeMode(), treeMode));
@@ -349,6 +353,8 @@ BLAKE2b::BLAKE2b(bool treeMode, unsigned int digestSize)
 BLAKE2s::BLAKE2s(unsigned int digestSize)
     : m_digestSize(digestSize), m_keyLength(0), m_treeMode(false)
 {
+    CRYPTOPP_ASSERT(digestSize <= DIGESTSIZE);
+
     UncheckedSetKey(NULLPTR, 0, MakeParameters
         (Name::DigestSize(), DigestSizeParameter(digestSize, DIGESTSIZE))
         (Name::TreeMode(), false));
@@ -357,6 +363,8 @@ BLAKE2s::BLAKE2s(unsigned int digestSize)
 BLAKE2b::BLAKE2b(unsigned int digestSize)
     : m_digestSize(digestSize), m_keyLength(0), m_treeMode(false)
 {
+    CRYPTOPP_ASSERT(digestSize <= DIGESTSIZE);
+
     UncheckedSetKey(NULLPTR, 0, MakeParameters
         (Name::DigestSize(), DigestSizeParameter(digestSize, DIGESTSIZE))
         (Name::TreeMode(), false));
@@ -366,6 +374,11 @@ BLAKE2s::BLAKE2s(const byte *key, size_t keyLength, const byte* salt, size_t sal
     const byte* personalization, size_t personalizationLength, bool treeMode, unsigned int digestSize)
     : m_digestSize(digestSize), m_keyLength(static_cast<unsigned int>(keyLength)), m_treeMode(treeMode)
 {
+    CRYPTOPP_ASSERT(keyLength <= MAX_KEYLENGTH);
+    CRYPTOPP_ASSERT(digestSize <= DIGESTSIZE);
+    CRYPTOPP_ASSERT(saltLength <= SALTSIZE);
+    CRYPTOPP_ASSERT(personalizationLength <= PERSONALIZATIONSIZE);
+
     ThrowIfInvalidKeyLength(keyLength);
     UncheckedSetKey(key, static_cast<unsigned int>(keyLength), MakeParameters
         (Name::DigestSize(), DigestSizeParameter(digestSize, DIGESTSIZE))
@@ -378,6 +391,11 @@ BLAKE2b::BLAKE2b(const byte *key, size_t keyLength, const byte* salt, size_t sal
     const byte* personalization, size_t personalizationLength, bool treeMode, unsigned int digestSize)
     : m_digestSize(digestSize), m_keyLength(static_cast<unsigned int>(keyLength)), m_treeMode(treeMode)
 {
+    CRYPTOPP_ASSERT(keyLength <= MAX_KEYLENGTH);
+    CRYPTOPP_ASSERT(digestSize <= DIGESTSIZE);
+    CRYPTOPP_ASSERT(saltLength <= SALTSIZE);
+    CRYPTOPP_ASSERT(personalizationLength <= PERSONALIZATIONSIZE);
+
     ThrowIfInvalidKeyLength(keyLength);
     UncheckedSetKey(key, static_cast<unsigned int>(keyLength), MakeParameters
         (Name::DigestSize(), DigestSizeParameter(digestSize, DIGESTSIZE))
