@@ -83,6 +83,11 @@ bool EC2N::DecodePoint(EC2N::Point &P, BufferedTransformation &bt, size_t encode
 		P.identity = false;
 		P.x.Decode(bt, m_field->MaxElementByteLength());
 
+		// Reject x not reduced by the field modulus. Its square can
+		// reduce to 0, and the inverse of 0 below does not terminate.
+		if (P.x.CoefficientCount() > m_field->MaxElementBitLength())
+			return false;
+
 		if (P.x.IsZero())
 		{
 			P.y = m_field->SquareRoot(m_b);
