@@ -47,6 +47,15 @@ NAMESPACE_BEGIN(CryptoPP)
 word16 GCM_Base::s_reductionTable[256];
 volatile bool GCM_Base::s_reductionTableInitialized = false;
 
+// SP 800-38D, Section 6.2: inc32 leaves the leftmost 96 bits of the counter block unchanged
+void GCM_Base::GCTR::SeekToIteration(lword iterationCount)
+{
+    const unsigned int s = BlockSize()-4;
+    std::memcpy(m_counterArray, m_register, s);
+    const word32 ctr = GetWord<word32>(false, BIG_ENDIAN_ORDER, m_register+s);
+    PutWord(false, BIG_ENDIAN_ORDER, m_counterArray+s, static_cast<word32>(ctr + iterationCount));
+}
+
 void GCM_Base::GCTR::IncrementCounterBy256()
 {
     IncrementCounterByOne(m_counterArray+BlockSize()-4, 3);
