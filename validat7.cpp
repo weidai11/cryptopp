@@ -272,6 +272,13 @@ bool ValidateEC2N_Agreement()
 	pass = !fail && pass;
 	std::cout << (fail ? "FAILED" : "passed") << "    unreduced compressed public key" << std::endl;
 
+	// The compressed point with x = 0 has order 2, which divides the cofactor.
+	// The shared secret would be the point at infinity for every private key.
+	std::memset(pub+1, 0x00, pub.size()-1);
+	fail = ecdhc.Agree(val, priv, pub);
+	pass = !fail && pass;
+	std::cout << (fail ? "FAILED" : "passed") << "    small order public key" << std::endl;
+
 	return pass;
 }
 
