@@ -91,6 +91,25 @@ bool ValidateRSA_Sign()
 
 		std::cout << (fail ? "FAILED    " : "passed    ");
 		std::cout << "invalid signature verification\n";
+
+		// The signature must be less than the modulus, RFC 8017, Section 5.2.2
+		const Integer s(signature, signatureLength);
+		const Integer sn = s + rsaPub.GetKey().GetModulus();
+		CRYPTOPP_ASSERT(sn.ByteCount() == signatureLength);
+		sn.Encode(out, signatureLength);
+		fail = rsaPub.VerifyMessage((byte *)plain, strlen(plain), out, signatureLength);
+		pass = pass && !fail;
+
+		std::cout << (fail ? "FAILED    " : "passed    ");
+		std::cout << "signature plus modulus verification\n";
+
+		// The signature must have the length of the modulus, RFC 8017, Section 8.2.2
+		s.Encode(out, signatureLength+1);
+		fail = rsaPub.VerifyMessage((byte *)plain, strlen(plain), out, signatureLength+1);
+		pass = pass && !fail;
+
+		std::cout << (fail ? "FAILED    " : "passed    ");
+		std::cout << "signature with leading zero verification\n";
 	}
 	/////
 	{
