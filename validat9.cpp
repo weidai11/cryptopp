@@ -53,6 +53,70 @@
 NAMESPACE_BEGIN(CryptoPP)
 NAMESPACE_BEGIN(Test)
 
+ANONYMOUS_NAMESPACE_BEGIN
+
+// Valid signatures must be accepted. Signatures that are out of range or
+// have the wrong length must be rejected.
+template <class SIGNER, class VERIFIER>
+bool TestSignatureBounds(const char *name, const SIGNER &signer, const VERIFIER &verifier)
+{
+	const Integer &n = verifier.GetKey().GetModulus();
+	const Integer max = verifier.GetKey().MaxPreimage();
+	const size_t length = verifier.SignatureLength();
+	SecByteBlock signature(length), malformed(length+1);
+	byte message[] = "test message";
+	Integer s;
+	bool pass = true, fail = true;
+
+	// Find a signature s where s + n has the same length
+	for (unsigned int i=0; i<256 && fail; ++i)
+	{
+		message[0] = (byte)i;
+		signer.SignMessage(GlobalRNG(), message, sizeof(message), signature);
+		s.Decode(signature, length);
+		fail = (s + n).ByteCount() != length;
+	}
+	fail = fail || s > max || !verifier.VerifyMessage(message, sizeof(message), signature, length);
+	pass = pass && !fail;
+
+	std::cout << (fail ? "FAILED    " : "passed    ");
+	std::cout << name << " valid signature\n";
+
+	std::vector<Integer> values;
+	values.push_back(Integer::Zero());
+	values.push_back(max + 1);
+	values.push_back(n);
+	values.push_back(s + n);
+	values.push_back(Integer::Power2(8*length) - 1);
+	// RW and RSA-ISO sign with the smaller one of s and n - s
+	if (max < n - 1)
+		values.push_back(n - s);
+
+	fail = false;
+	for (size_t i=0; i<values.size(); ++i)
+	{
+		values[i].Encode(malformed, length);
+		fail = verifier.VerifyMessage(message, sizeof(message), malformed, length) || fail;
+	}
+	pass = pass && !fail;
+
+	std::cout << (fail ? "FAILED    " : "passed    ");
+	std::cout << name << " signature out of range\n";
+
+	s.Encode(malformed, length+1);
+	fail = verifier.VerifyMessage(message, sizeof(message), malformed, length+1);
+	fail = verifier.VerifyMessage(message, sizeof(message), signature, length-1) || fail;
+	fail = verifier.VerifyMessage(message, sizeof(message), signature, 0) || fail;
+	pass = pass && !fail;
+
+	std::cout << (fail ? "FAILED    " : "passed    ");
+	std::cout << name << " signature with wrong length\n";
+
+	return pass;
+}
+
+ANONYMOUS_NAMESPACE_END
+
 bool ValidateRSA_Sign()
 {
 	// Must be large enough for RSA-3072 to test SHA3_256
@@ -91,6 +155,30 @@ bool ValidateRSA_Sign()
 
 		std::cout << (fail ? "FAILED    " : "passed    ");
 		std::cout << "invalid signature verification\n";
+
+		// The signature must be less than the modulus, RFC 8017, Section 5.2.2
+		const Integer s(signature, signatureLength);
+		const Integer sn = s + rsaPub.GetKey().GetModulus();
+		fail = sn.ByteCount() != signatureLength;
+		pass = pass && !fail;
+
+		std::cout << (fail ? "FAILED    " : "passed    ");
+		std::cout << "signature plus modulus length\n";
+
+		sn.Encode(out, signatureLength);
+		fail = rsaPub.VerifyMessage((byte *)plain, strlen(plain), out, signatureLength);
+		pass = pass && !fail;
+
+		std::cout << (fail ? "FAILED    " : "passed    ");
+		std::cout << "signature plus modulus verification\n";
+
+		// The signature must have the length of the modulus, RFC 8017, Section 8.2.2
+		s.Encode(out, signatureLength+1);
+		fail = rsaPub.VerifyMessage((byte *)plain, strlen(plain), out, signatureLength+1);
+		pass = pass && !fail;
+
+		std::cout << (fail ? "FAILED    " : "passed    ");
+		std::cout << "signature with leading zero verification\n";
 	}
 	/////
 	{
@@ -134,6 +222,19 @@ bool ValidateRSA_Sign()
 
 		std::cout << (fail ? "FAILED    " : "passed    ");
 		std::cout << "invalid signature verification\n";
+	}
+	/////
+	{
+		FileSource keys(DataDir("TestData/rsa1024.dat").c_str(), true, new HexDecoder);
+		RSASS<PSS, SHA256>::Signer rsaPriv(keys);
+		RSASS<PSS, SHA256>::Verifier rsaPub(rsaPriv);
+		pass = TestSignatureBounds("RSA-PSS", rsaPriv, rsaPub) && pass;
+	}
+	{
+		FileSource keys(DataDir("TestData/rsa1024.dat").c_str(), true, new HexDecoder);
+		RSASS_ISO<SHA256>::Signer rsaPriv(keys);
+		RSASS_ISO<SHA256>::Verifier rsaPub(rsaPriv);
+		pass = TestSignatureBounds("RSA-ISO", rsaPriv, rsaPub) && pass;
 	}
 
 	return pass;
@@ -182,7 +283,8 @@ bool ValidateLUC_Sign()
 	FileSource f(DataDir("TestData/luc1024.dat").c_str(), true, new HexDecoder);
 	LUCSSA_PKCS1v15_SHA_Signer priv(f);
 	LUCSSA_PKCS1v15_SHA_Verifier pub(priv);
-	return SignatureValidate(priv, pub);
+	bool pass = SignatureValidate(priv, pub);
+	return TestSignatureBounds("LUC", priv, pub) && pass;
 }
 
 bool ValidateLUC_DL_Sign()
@@ -200,7 +302,8 @@ bool ValidateRabin_Sign()
 	FileSource f(DataDir("TestData/rabi1024.dat").c_str(), true, new HexDecoder);
 	RabinSS<PSSR, SHA1>::Signer priv(f);
 	RabinSS<PSSR, SHA1>::Verifier pub(priv);
-	return SignatureValidate(priv, pub);
+	bool pass = SignatureValidate(priv, pub);
+	return TestSignatureBounds("Rabin", priv, pub) && pass;
 }
 
 bool ValidateRW()
@@ -211,7 +314,8 @@ bool ValidateRW()
 	RWSS<PSSR, SHA1>::Signer priv(f);
 	RWSS<PSSR, SHA1>::Verifier pub(priv);
 
-	return SignatureValidate(priv, pub);
+	bool pass = SignatureValidate(priv, pub);
+	return TestSignatureBounds("RW", priv, pub) && pass;
 }
 
 bool ValidateECP_Sign()
@@ -692,6 +796,8 @@ bool ValidateESIGN()
 
 	std::cout << (fail ? "FAILED    " : "passed    ");
 	std::cout << "verification check against test vector\n";
+
+	pass = TestSignatureBounds("ESIGN", signer, verifier) && pass;
 
 	std::cout << "Generating signature key from seed..." << std::endl;
 	signer.AccessKey().GenerateRandom(GlobalRNG(), MakeParameters("Seed", ConstByteArrayParameter((const byte *)"test", 4))("KeySize", 3*512));

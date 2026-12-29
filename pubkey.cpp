@@ -101,7 +101,14 @@ void TF_VerifierBase::InputSignature(PK_MessageAccumulator &messageAccumulator, 
 		throw PK_SignatureScheme::KeyTooShort();
 
 	ma.m_representative.New(MessageRepresentativeLength());
-	Integer x = GetTrapdoorFunctionInterface().ApplyFunction(Integer(signature, signatureLength));
+	Integer x = Integer::Zero();	// zero is not a valid representative, so malformed signatures don't verify
+	// RFC 8017, Sections 5.2.2, 8.1.2 and 8.2.2: the signature must have the right length and be in range
+	if (signatureLength == SignatureLength())
+	{
+		const Integer s(signature, signatureLength);
+		if (s <= GetTrapdoorFunctionBounds().MaxPreimage())
+			x = GetTrapdoorFunctionInterface().ApplyFunction(s);
+	}
 	if (x.BitCount() > MessageRepresentativeBitLength())
 		x = Integer::Zero();	// don't return false here to prevent timing attack
 	x.Encode(ma.m_representative, ma.m_representative.size());
