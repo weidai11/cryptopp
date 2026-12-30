@@ -2159,11 +2159,20 @@ public:
 		if (COFACTOR_OPTION::ToEnum() == COMPATIBLE_COFACTOR_MULTIPLICTION)
 		{
 			const Integer &k = params.GetCofactor();
-			return params.ExponentiateElement(publicElement,
+			const Element z = params.ExponentiateElement(publicElement,
 				ModularArithmetic(params.GetSubgroupOrder()).Divide(privateExponent, k)*k);
+			// SP 800-56A Rev. 3, Section 5.7.1.2: the shared secret must not be the identity
+			if (params.IsIdentity(z))
+				throw DL_BadElement();
+			return z;
 		}
 		else if (COFACTOR_OPTION::ToEnum() == INCOMPATIBLE_COFACTOR_MULTIPLICTION)
-			return params.ExponentiateElement(publicElement, privateExponent*params.GetCofactor());
+		{
+			const Element z = params.ExponentiateElement(publicElement, privateExponent*params.GetCofactor());
+			if (params.IsIdentity(z))
+				throw DL_BadElement();
+			return z;
+		}
 		else
 		{
 			CRYPTOPP_ASSERT(COFACTOR_OPTION::ToEnum() == NO_COFACTOR_MULTIPLICTION);
