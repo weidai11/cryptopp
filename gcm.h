@@ -90,6 +90,7 @@ protected:
 	{
 	protected:
 		void IncrementCounterBy256();
+		void SeekToIteration(lword iterationCount);
 	};
 
 	GCTR m_ctr;
